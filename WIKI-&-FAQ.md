@@ -1,8 +1,3 @@
-Here is a simplified and well-formatted Markdown version of the n.Tec‑5 Back-End Wiki & FAQ, designed for clarity while retaining technical depth. You can copy this directly into your GitHub Wiki or README.md.
-
-⸻
-
-
 # n.Tec‑5 Back-End: Wiki & FAQ
 
 **n.Tec‑5** is an AI-based engine tuning system. It acts like a custom ECU that reads sensor data and automatically updates tuning maps like fuel, boost, and lambda. Inspired by MoTeC, it’s designed for motorsport, simulation, or embedded automotive use.
