@@ -1,7 +1,3 @@
-Sure! Here’s the entire n.Tec-5 Back-End Documentation compiled into a single Markdown file:
-
-⸻
-
 
 # n.Tec-5 Back-End Documentation
 
