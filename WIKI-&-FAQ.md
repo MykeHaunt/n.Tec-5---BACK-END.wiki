@@ -1,84 +1,64 @@
-
-# n.Tec-5 Back-End Documentation
-
-**n.Tec-5** is a modular, AI-driven engine tuning and control platform. It functions like a custom Electronic Control Unit (ECU) that manages engine performance through adaptive calibration updates based on real-time sensor data. Inspired by MoTeC-style systems, this back end forms the brain of the tuning architecture.
-
----
-
-## 1. Overview and Goals
-
-- **Adaptive Engine Calibration**: AI-guided updates to boost/fuel/ignition maps.
-- **Modular Structure**: Independent modules for tuning, detuning, lambda control, and aerodynamics.
-- **Configuration via YAML**: Tuning parameters, thresholds, and targets are externally configurable.
-- **Diagnostics & Logging**: Safe detuning on part degradation, with full traceable logs.
-- **Cross-Platform Deployment**: Runs on PC, Raspberry Pi, or embedded Linux.
-
----
-
-## 2. Architecture
-
-### Major Modules:
-
-- `BaseMap`: Holds calibration parameters (`fuel_map`, `boost_map`, etc.).
-- `Tuner`: Applies gradient updates (+/-ε) based on AI tuner decisions.
-- `AITuner`: Neural net decision engine; predicts tuning direction (`+1`, `0`, `-1`).
-- `Detuner`: Applies safe detune steps based on part health (e.g. reduce boost if turbo degraded).
-- `ActiveLamdaController`: Adjusts lambda (AFR) setpoint based on sensor feedback.
-- `AeroController`: Controls DRS and brake stability from speed/wheel data.
-
-### Real-Time Data Loop:
-
-1. Collect sensor input
-2. Predict adjustment via `AITuner`
-3. Tune or detune parameters
-4. Update aero and lambda targets
-5. Log state & write back updated map
-
----
-
-## 3. Real-Time Tuning Algorithms
-
-### Gradient Tuning
-
-```python
-new_val = tuner.apply_gradient_increment("fuel_map", direction=+1)
-
-Detuning
-
-part_status = {'turbocharger': True}
-params = detuner.check_part_degradation(part_status)
-
-AI Tuner
-
-input_vec = [steering, throttle, accel, brake, lambda_err]
-direction = ai_tuner.predict_adjustment(input_vec)
-
-	•	+1 = enrich/increase
-	•	-1 = lean/decrease
-	•	0 = no change
+Here is a simplified and well-formatted Markdown version of the n.Tec‑5 Back-End Wiki & FAQ, designed for clarity while retaining technical depth. You can copy this directly into your GitHub Wiki or README.md.
 
 ⸻
 
-4. Base Map & Lambda Controller
 
-Base Map (YAML example)
+# n.Tec‑5 Back-End: Wiki & FAQ
 
+**n.Tec‑5** is an AI-based engine tuning system. It acts like a custom ECU that reads sensor data and automatically updates tuning maps like fuel, boost, and lambda. Inspired by MoTeC, it’s designed for motorsport, simulation, or embedded automotive use.
+
+---
+
+## 1. What It Does
+
+- Automatically updates engine tuning in real time
+- Uses AI to decide how to adjust maps
+- Supports fuel, boost, lambda, DRS, and brake stability
+- Can be used with simulators, real cars, or as a backend to a GUI
+- Works headlessly or with logging/APIs
+
+---
+
+## 2. Main Features
+
+- **AI Tuner**: Predicts whether to increase, decrease, or keep tuning parameters.
+- **Tuner**: Makes the actual changes to fuel or boost maps.
+- **Detuner**: Safely reduces performance when parts degrade.
+- **Lambda Controller**: Keeps air–fuel ratio (AFR) within target.
+- **Aero Controller**: Adjusts DRS and braking control.
+- **BaseMap**: Saves current calibration data in a YAML file.
+
+---
+
+## 3. Workflow Overview
+
+[ Sensor Inputs ]
+|
++——+——+
+|             |
+AI Tuner    Detuner
+|           |
++—–+—–+
+|
+Tuner
+|
++––––+––––+
+|                 |
+Aero Controller  Lambda Controller
+|
+Update BaseMap
+
+---
+
+## 4. Example YAML Configs
+
+### `configs/base_map.yaml`
+
+```yaml
 fuel_map: 1.0
 boost_map: 1.0
 
-Lambda Control
-
-lamda_ctrl = ActiveLamdaController(target_lambda=1.0, adjustment_step=0.01)
-new_target = lamda_ctrl.update_lambda(current_lambda=1.1)
-
-If AFR too lean → enrich
-If AFR too rich → lean out
-
-⸻
-
-5. Configuration (YAML)
-
-configs/tuning_config.yaml:
+configs/tuning_config.yaml
 
 gradient_step: 0.01
 detune_gradient_step: 0.01
@@ -86,79 +66,155 @@ lambda_target: 1.0
 lambda_adjustment_step: 0.01
 tolerance: 0.05
 
-Load config:
 
-with open("configs/tuning_config.yaml", 'r') as f:
-    cfg = yaml.safe_load(f)
+⸻
+
+5. Code Snippets
+
+Gradient Update
+
+tuner.apply_gradient_increment("fuel_map", +1)
+
+Lambda Correction
+
+lam_ctrl.update_lambda(sensor_lambda=1.1)
+
+Detune Example
+
+detuner.check_part_degradation({'turbo': True})
+
+Predict With AI
+
+ai.predict_adjustment([steering, throttle, lambda_error])
 
 
 ⸻
 
-6. Sensor Input Integration
+6. Input and Sensors
 
-Simulated Example:
+You can simulate sensors or read from real sources like CAN bus.
 
-sensor_data = {
-  'steering': 0.5,
+Example Simulated Data
+
+{
+  'steering': 0.3,
   'throttle': 0.7,
   'lambda': 1.05,
-  'vehicle_speed': 100.0,
-  'wheel_speeds': [90, 91, 89, 92],
+  'vehicle_speed': 100,
+  'wheel_speeds': [90, 92, 91, 89]
 }
 
-Real Sensor Integration:
 
-Via CAN (e.g. python-can):
+⸻
 
-msg = can_bus.recv()
-if msg.arbitration_id == SPEED_CAN_ID:
-    sensor_data['vehicle_speed'] = decode_speed(msg.data)
+7. DRS & Braking
+
+Enable DRS
+
+aero.update_drs(vehicle_speed=120, lap_time=90)
+
+Brake Stability
+
+aero.update_braking_stability([90, 88, 91, 89])
 
 
 ⸻
 
-7. Aero Control System
+8. Logging Output
 
-DRS Logic:
+Log samples:
 
-drs_active = aero_controller.update_drs(vehicle_speed=100, lap_time=60, race_mode=True)
-
-Brake Stability Logic:
-
-adjustments = aero_controller.update_braking_stability([90, 92, 88, 91])
-
-
-⸻
-
-8. Logging and Output
-
-All modules log decisions and map changes. Example output:
-
-[Tuning] 'fuel_map' adjusted to 1.01
-[Detune] 'boost_map' detuned to 0.95
-[Lambda] target lambda=0.990
-[Aero] DRS=Active, BrakeAdjust=0.97
+[Tuning] fuel_map → 1.01
+[Detune] boost_map → 0.95
+[Lambda] target lambda → 0.99
+[Aero] DRS=On, Brake=0.98
 
 
 ⸻
 
-9. System Integration
+9. How to Run
 
-n.Tec-5 Back-End can integrate with:
-	•	MoTeC dash or ECU
-	•	Python front-end GUI
-	•	Embedded control loop on vehicle
-	•	Logging servers (via REST/WebSocket)
+Dev Setup
 
-Back-end operates headless and exposes states via log or API. Designed to be robust for motorsport or simulation environments.
+git clone https://github.com/MykeHaunt/n.Tec-5---BACK-END.git
+cd n.Tec-5---BACK-END
+python -m venv venv
+source venv/bin/activate  # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+python -m src.main
+
+Docker
+
+docker build -t ntec-backend .
+docker run --rm ntec-backend
+
+PyInstaller (Make Executable)
+
+pip install pyinstaller
+pyinstaller --onefile --name ntec_backend src/main.py
+./dist/ntec_backend
+
 
 ⸻
 
-10. Credits
+10. Integration & Use
+
+You can connect this backend to:
+	•	MoTeC ECU/dash
+	•	Python GUI frontend
+	•	Simulation software
+	•	Car logging system
+
+It runs headlessly and logs all decisions.
+
+⸻
+
+11. Frequently Asked Questions (FAQ)
+
+Q: Can I use this with a MoTeC ECU?
+Yes, with proper CAN or serial input/output integration.
+
+Q: Can I simulate sensor input for testing?
+Yes. You can feed it dummy data using Python dictionaries.
+
+Q: Does it support real-time updates?
+Yes. It runs in a loop and updates the map every cycle.
+
+Q: Can it run on Raspberry Pi?
+Yes. It’s written in Python and lightweight enough for Pi.
+
+Q: How do I add a new parameter like ignition_map?
+Add it to base_map.yaml, modify the Tuner and AI Tuner to support it.
+
+Q: Can I use custom models in AI Tuner?
+Yes. You can plug in any Keras-compatible model inside ai_tuner.py.
+
+⸻
+
+12. Project Structure
+
+n.Tec-5---BACK-END/
+├── src/
+│   ├── main.py
+│   ├── ai_tuner.py
+│   ├── tuning.py
+│   ├── detuner.py
+│   ├── base_map.py
+│   ├── aero_controller.py
+│   └── lambda_controller.py
+├── configs/
+│   ├── base_map.yaml
+│   └── tuning_config.yaml
+├── tests/
+├── Dockerfile
+├── requirements.txt
+└── README.md
+
+
+⸻
+
+13. Credits
 
 WORK IN PROGRESS BY: H. Pandit
-Part of the n.Tec-5 Performance AI Tuning Suite.
+Part of the n.Tec‑5 Performance AI Tuning Suite.
 
----
-
-Let me know if you'd like this saved to a file or converted into a `README.md` or GitHub documentation format!
